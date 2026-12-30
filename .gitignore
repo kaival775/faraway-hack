@@ -62,6 +62,15 @@ test-results/
 generated_scripts/
 *.playwright.py
 
+# Uploaded user documents, screenshots, temp artifacts (NEVER commit PII!)
+uploads/
+civicflow/backend/uploads/
+civicflow/backend/before_submit.png
+civicflow/backend/after_submit.png
+.venv/
+civicflow/backend/.venv/
+civicflow/backend/venv/
+
 # OCR/Tesseract
 *.traineddata
 

@@ -15,17 +15,23 @@ import ChatBot from './components/ChatBot'
 import Toast from './components/Toast'
 import './App.css'
 
-axios.defaults.baseURL = 'http://localhost:8000'
+axios.defaults.baseURL = import.meta.env.VITE_API_URL || 'http://localhost:8000'
 
 function App() {
   const [user, setUser] = useState(null)
-  const [token, setToken] = useState(localStorage.getItem('token'))
+  const [token, setToken] = useState(() => {
+    const saved = localStorage.getItem('token')
+    return saved && saved !== 'undefined' && saved !== 'null' ? saved : null
+  })
+  const [authLoading, setAuthLoading] = useState(Boolean(token))
   const [toast, setToast] = useState({ show: false, message: '', type: 'info' })
 
   useEffect(() => {
     if (token) {
       axios.defaults.headers.common['Authorization'] = `Bearer ${token}`
       loadUserProfile()
+    } else {
+      setAuthLoading(false)
     }
   }, [token])
 
@@ -36,10 +42,13 @@ function App() {
     } catch (error) {
       console.error('Failed to load user profile:', error)
       handleLogout()
+    } finally {
+      setAuthLoading(false)
     }
   }
 
   const handleLogin = (userData, authToken) => {
+    if (!authToken || !userData) return
     setUser(userData)
     setToken(authToken)
     localStorage.setItem('token', authToken)
@@ -55,14 +64,25 @@ function App() {
 
   const showToast = (message, type = 'info') => {
     setToast({ show: true, message, type })
-    setTimeout(() => setToast({ show: false, message: '', type: 'info' }), 3000)
+    setTimeout(() => setToast({ show: false, message: '', type: 'info' }), 3500)
+  }
+
+  const closeToast = () => setToast({ show: false, message: '', type: 'info' })
+
+  if (authLoading) {
+    return (
+      <div className="loading-overlay">
+        <div className="spinner"></div>
+        <p className="loading-text">Restoring your workspace...</p>
+      </div>
+    )
   }
 
   return (
     <BrowserRouter>
       <div className="app">
         {user && <Header user={user} onLogout={handleLogout} />}
-        {toast.show && <Toast message={toast.message} type={toast.type} />}
+        {toast.show && <Toast message={toast.message} type={toast.type} onClose={closeToast} />}
         
         <Routes>
           <Route path="/" element={user ? <Navigate to="/dashboard" /> : <Login onLogin={handleLogin} showToast={showToast} />} />

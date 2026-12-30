@@ -1,8 +1,10 @@
 import React, { useState, useEffect } from 'react'
+import { useNavigate } from 'react-router-dom'
 import axios from 'axios'
 import { X, MessageCircle, Bot } from 'lucide-react'
 
 const ChatBot = ({ user, showToast }) => {
+  const navigate = useNavigate()
   const [isOpen, setIsOpen] = useState(false)
   const [messages, setMessages] = useState([])
   const [input, setInput] = useState('')
@@ -61,12 +63,24 @@ const ChatBot = ({ user, showToast }) => {
   }
 
   const handleTriggeredAction = (action) => {
-    if (action.action_type === 'navigate') {
-      setTimeout(() => {
-        window.location.href = action.target
-      }, 1000)
+    if (!action) return
+    if (typeof action === 'string') {
+      const routeMap = {
+        start_form_fill: '/form-search',
+        update_profile: '/profile-setup',
+        upload_document: '/documents/upload',
+      }
+      if (routeMap[action]) {
+        showToast('Taking you there...', 'info')
+        setTimeout(() => navigate(routeMap[action]), 900)
+      }
+      return
+    }
+    if (action.action_type === 'navigate' && action.target) {
+      setTimeout(() => navigate(action.target), 900)
     } else if (action.action_type === 'upload_document') {
       showToast('Please upload your document', 'info')
+      setTimeout(() => navigate('/documents/upload'), 900)
     }
   }
 

@@ -111,7 +111,9 @@ const Dashboard = ({ user, showToast }) => {
               >
                 <div style={{ flex: 1, minWidth: 0 }}>
                   <div className="session-form-name">{session.url}</div>
-                  <div className="session-url">{new Date(session.created_at).toLocaleString()}</div>
+                  <div className="session-url">
+                    {session.created_at ? new Date(session.created_at).toLocaleString() : 'Just now'}
+                  </div>
                 </div>
                 <span className={`status-badge ${session.status}`}>{session.status}</span>
               </div>

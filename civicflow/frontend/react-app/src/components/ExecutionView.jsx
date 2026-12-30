@@ -3,6 +3,8 @@ import { useParams, useNavigate } from 'react-router-dom'
 import axios from 'axios'
 import { Bot, ArrowLeft } from 'lucide-react'
 
+const API_BASE = import.meta.env.VITE_API_URL || 'http://localhost:8000'
+
 const ExecutionView = ({ showToast }) => {
   const { sessionId } = useParams()
   const navigate = useNavigate()
@@ -70,7 +72,7 @@ const ExecutionView = ({ showToast }) => {
     try {
       await axios.post(`/sessions/${sessionId}/resume`, {
         type: 'otp',
-        otp: otpValue
+        value: otpValue.trim()
       })
       setStatus('running')
       setOtpValue('')
@@ -123,7 +125,7 @@ const ExecutionView = ({ showToast }) => {
 
             {pauseScreenshot && (
               <img
-                src={`http://localhost:8000${pauseScreenshot}`}
+                src={pauseScreenshot.startsWith('http') ? pauseScreenshot : `${API_BASE}${pauseScreenshot}`}
                 alt="CAPTCHA screenshot"
                 className="exec-screenshot"
                 style={{ maxWidth: '100%', margin: '0.75rem 0' }}

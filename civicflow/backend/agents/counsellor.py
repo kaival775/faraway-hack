@@ -90,67 +90,102 @@ Otherwise, do not include the JSON block.
         completion = 0
         try:
             if db is not None:
-                session = await db.form_sessions.find_one({"session_id": session_id})
-                if session:
-                    history = session.get("conversation_history", [])
+                if session_id:
+                    session = await db.sessions.find_one({"session_id": session_id})
+                    if session:
+                        history = session.get("conversation_history", [])
                 completion = await self._calculate_profile_completion(user_id)
         except Exception as e:
             print(f"[Counsellor] Database error, using fallback defaults: {e}")
-        
-        # 3. Pattern matching for responses
-        message_lower = message.lower().strip()
+
+        # 2. Try unified OpenRouter LLM first for genuine conversational assistance
         final_text = ""
         triggered_action = None
-        
-        # Greetings
-        if any(word in message_lower for word in ['hi', 'hello', 'hey', 'namaste']):
-            final_text = f"Namaste! I'm Sahayak, your CivicFlow assistant. Your profile is {completion}% complete. How can I help you today?"
-        
-        # Profile queries
-        elif any(word in message_lower for word in ['profile', 'complete', 'status', 'progress']):
-            if completion < 50:
-                final_text = f"Your profile is {completion}% complete. Let me help you finish it. Please share your basic details like name, date of birth, and address."
-            else:
-                final_text = f"Great! Your profile is {completion}% complete. You're ready to start filling forms."
-        
-        # Document upload
-        elif any(word in message_lower for word in ['document', 'upload', 'aadhaar', 'pan', 'passport']):
-            final_text = "Please use the document upload button to share your documents. I'll extract the information automatically and keep it encrypted for your safety."
-        
-        # Form filling
-        elif any(word in message_lower for word in ['fill', 'form', 'start', 'begin', 'apply']):
-            if completion < 30:
-                final_text = "Before we start filling forms, let's complete your profile first. Please upload your documents or fill in the profile section."
-            else:
-                final_text = "I can help you fill government forms automatically. Which form do you need? For example: Passport, PAN Card, Driving License, or Aadhaar."
-                triggered_action = "start_form_fill"
-        
-        # Help/guidance
-        elif any(word in message_lower for word in ['help', 'how', 'what', 'guide']):
-            final_text = """I can help you with:
+        try:
+            from utils.llm import get_llm_client
+            llm = get_llm_client()
+            if llm.api_key:
+                system_prompt = self._get_system_prompt(stage, completion)
+                recent = history[-6:] if history else []
+                history_text = "\n".join(
+                    f"{m.get('role', 'user').capitalize()}: {m.get('message', '')}"
+                    for m in recent
+                )
+                prompt = (
+                    f"Recent conversation:\n{history_text}\n\n" if history_text else ""
+                ) + f"User: {message}\nAssistant:"
+                raw_reply = await llm.generate_content(
+                    prompt=prompt,
+                    system_instruction=system_prompt,
+                    temperature=0.4,
+                    max_tokens=1500,
+                )
+                action_match = re.search(r"```json\s*(\{.*?\})\s*```", raw_reply, re.DOTALL)
+                if action_match:
+                    try:
+                        parsed = json.loads(action_match.group(1))
+                        triggered_action = parsed.get("triggered_action")
+                    except json.JSONDecodeError:
+                        pass
+                    raw_reply = raw_reply[:action_match.start()].strip()
+                if raw_reply:
+                    final_text = raw_reply
+        except Exception as e:
+            print(f"[Counsellor] LLM unavailable, falling back to rules: {e}")
+
+        # 3. Rule-based fallback if LLM unavailable or empty
+        if not final_text:
+            message_lower = message.lower().strip()
+
+            # Greetings
+            if any(word in message_lower for word in ['hi', 'hello', 'hey', 'namaste']):
+                final_text = f"Namaste! I'm Sahayak, your CivicFlow assistant. Your profile is {completion}% complete. How can I help you today?"
+
+            # Profile queries
+            elif any(word in message_lower for word in ['profile', 'complete', 'status', 'progress']):
+                if completion < 50:
+                    final_text = f"Your profile is {completion}% complete. Let me help you finish it. Please share your basic details like name, date of birth, and address."
+                else:
+                    final_text = f"Great! Your profile is {completion}% complete. You're ready to start filling forms."
+
+            # Document upload
+            elif any(word in message_lower for word in ['document', 'upload', 'aadhaar', 'pan', 'passport']):
+                final_text = "Please use the document upload button to share your documents. I'll extract the information automatically and keep it encrypted for your safety."
+
+            # Form filling
+            elif any(word in message_lower for word in ['fill', 'form', 'start', 'begin', 'apply']):
+                if completion < 30:
+                    final_text = "Before we start filling forms, let's complete your profile first. Please upload your documents or fill in the profile section."
+                else:
+                    final_text = "I can help you fill government forms automatically. Which form do you need? For example: Passport, PAN Card, Driving License, or Aadhaar."
+                    triggered_action = "start_form_fill"
+
+            # Help/guidance
+            elif any(word in message_lower for word in ['help', 'how', 'what', 'guide']):
+                final_text = """I can help you with:
 1. Complete your profile automatically from documents
 2. Fill government forms without manual typing
 3. Track your application status
 4. Answer questions about required documents
 
 What would you like to do?"""
-        
-        # Thanks/bye
-        elif any(word in message_lower for word in ['thanks', 'thank you', 'bye', 'goodbye']):
-            final_text = "You're welcome! Feel free to ask if you need any help with your forms. Jai Hind!"
-        
-        # Default fallback
-        else:
-            final_text = "I'm here to help you with government forms. You can ask me to:\n- Check your profile status\n- Upload documents\n- Fill a specific form\n- Get help with the process\n\nWhat would you like to do?"
-        
+
+            # Thanks/bye
+            elif any(word in message_lower for word in ['thanks', 'thank you', 'bye', 'goodbye']):
+                final_text = "You're welcome! Feel free to ask if you need any help with your forms. Jai Hind!"
+
+            # Default fallback
+            else:
+                final_text = "I'm here to help you with government forms. You can ask me to:\n- Check your profile status\n- Upload documents\n- Fill a specific form\n- Get help with the process\n\nWhat would you like to do?"
+
         # 4. Save to DB
-        if db is not None:
+        if db is not None and session_id:
             now = datetime.utcnow()
             new_msgs = [
                 {"role": "user", "message": message, "timestamp": now},
                 {"role": "assistant", "message": final_text, "timestamp": now}
             ]
-            await db.form_sessions.update_one(
+            await db.sessions.update_one(
                 {"session_id": session_id},
                 {"$push": {"conversation_history": {"$each": new_msgs}}}
             )

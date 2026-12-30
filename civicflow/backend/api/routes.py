@@ -8,6 +8,7 @@ from datetime import datetime
 from fastapi import APIRouter, HTTPException, UploadFile, File, BackgroundTasks, Depends
 from pydantic import BaseModel, validator
 from api.auth import require_auth
+from utils.auth import get_current_user
 
 import sys
 sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -21,34 +22,50 @@ from api.websocket import manager
 
 
 async def upsert_basic_user_profile(user_id: str, fields: dict):
-    """Persist common identity/contact fields to user profile for future autofill."""
+    """Persist common identity/contact fields to user profile (encrypted) for future autofill."""
     try:
         from db.mongo import get_db
-        from utils.generic_mapper import canonicalize_key, build_reverse_alias_map
-        
+        from utils.profile_normalizer import route_flat_fields_to_sections, is_sensitive_field
+        from utils.encryption import (
+            encrypt_dict_fields,
+            ENCRYPTED_BASIC_FIELDS,
+            ENCRYPTED_CONTACT_FIELDS,
+            ENCRYPTED_IDENTITY_FIELDS,
+        )
+
         db = await get_db()
         if db is None:
             return
-        
-        reverse_map = build_reverse_alias_map()
-        canonical_fields = {}
-        
-        for key, value in fields.items():
-            if not value or not str(value).strip():
-                continue
-            
-            canon_key = canonicalize_key(key)
-            mapped_key = reverse_map.get(canon_key, canon_key)
-            canonical_fields[mapped_key] = value
-        
-        if not canonical_fields:
+
+        safe_fields = {
+            k: str(v).strip()
+            for k, v in fields.items()
+            if v is not None and str(v).strip() and not is_sensitive_field(k)
+        }
+        if not safe_fields:
             return
-        
-        # Upsert to user_profiles - only update non-empty values
+
+        sectioned = route_flat_fields_to_sections(safe_fields)
+        section_encryption = {
+            "basic_info": ENCRYPTED_BASIC_FIELDS,
+            "contact": ENCRYPTED_CONTACT_FIELDS,
+            "identity": ENCRYPTED_IDENTITY_FIELDS,
+        }
+
         update_ops = {}
-        for key, value in canonical_fields.items():
-            update_ops[f"basic_info.{key}"] = value
-        
+        persisted_keys = []
+        for section_name, section_data in sectioned.items():
+            if not section_data:
+                continue
+            enc_fields = section_encryption.get(section_name, [])
+            encrypted = encrypt_dict_fields(section_data, user_id, enc_fields) if enc_fields else section_data
+            for k, v in encrypted.items():
+                update_ops[f"{section_name}.{k}"] = v
+                persisted_keys.append(f"{section_name}.{k}")
+
+        if not update_ops:
+            return
+
         await db.user_profiles.update_one(
             {"user_id": user_id},
             {
@@ -63,8 +80,8 @@ async def upsert_basic_user_profile(user_id: str, fields: dict):
             },
             upsert=True
         )
-        print(f"[Routes] Persisted {len(canonical_fields)} canonical fields to DB: {list(canonical_fields.keys())}")
-        
+        print(f"[Routes] Persisted {len(persisted_keys)} encrypted fields to DB: {persisted_keys}")
+
     except Exception as e:
         print(f"[Routes] Could not persist profile: {e}")
 
@@ -301,8 +318,8 @@ async def run_analysis(session_id: str, background_tasks: BackgroundTasks):
             await manager.broadcast_status_change(session_id, "running", "Starting analysis...")
             
             try:
-                # Run full pipeline (it will pause at data collection)
-                await run_pipeline(session_id, session.url, user_docs_text)
+                # Run full pipeline (it will pause at confirmation)
+                await run_pipeline(session_id, session.url, session.user_id, user_docs_text)
                 
                 # Reload session to get updated data
                 updated_session = await session_store.load(session_id)
@@ -1318,14 +1335,17 @@ async def delete_session(session_id: str):
 # ---------------------------------------------------------------------------
 
 @router.get("/sessions", summary="List all sessions")
-async def list_sessions(user_id: Optional[str] = None):
+async def list_sessions(
+    user_id: Optional[str] = None,
+    auth_payload: Optional[dict] = Depends(get_current_user),
+):
     """
-    Return a list of sessions, optionally filtered by user_id.
-    Works with MongoDB (full list) and in-memory (current process sessions).
-    Returns empty list for raw Redis mode.
+    Return a list of sessions scoped to the authenticated user (when Bearer token provided)
+    or optional user_id query param.
     """
     try:
-        sessions = await session_store.list_all(user_id=user_id)
+        effective_user_id = (auth_payload or {}).get("sub") or user_id
+        sessions = await session_store.list_all(user_id=effective_user_id)
         return {
             "sessions": [
                 {

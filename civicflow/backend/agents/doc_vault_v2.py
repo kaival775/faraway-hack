@@ -128,20 +128,27 @@ class DocVaultAgent:
         if db is not None:
             await db.documents.insert_one(doc_db.model_dump())
 
-        # 3. Call OCR service
+        # 3. Call OCR service (with local PyPDF2 fallback for text-based PDFs)
         try:
-            ocr_result = await self.call_ocr_service(file_bytes, filename)
-            
-            if not ocr_result.get("success"):
-                raise RuntimeError("OCR service returned failure")
-            
-            # Extract text from pages
-            all_text_lines = []
-            for page in ocr_result.get("pages", []):
-                lines = page.get("lines", [])
-                all_text_lines.extend(lines)
-            
-            raw_text = "\n".join(all_text_lines)
+            raw_text = ""
+            all_text_lines: List[str] = []
+            ocr_used_fallback = False
+            try:
+                ocr_result = await self.call_ocr_service(file_bytes, filename)
+                if not ocr_result.get("success"):
+                    raise RuntimeError("OCR service returned failure")
+                for page in ocr_result.get("pages", []):
+                    all_text_lines.extend(page.get("lines", []))
+                raw_text = "\n".join(all_text_lines)
+            except Exception as ocr_err:
+                logger.warning("External OCR unavailable (%s); trying local extraction", ocr_err)
+                if mime_type == "application/pdf":
+                    from utils.ocr import _extract_pdf_text_locally
+                    raw_text = _extract_pdf_text_locally(file_bytes)
+                    all_text_lines = raw_text.splitlines()
+                    ocr_used_fallback = True
+                if not raw_text.strip():
+                    raise RuntimeError(f"OCR unavailable and no local text could be extracted: {ocr_err}")
             
             # Convert to OCRBlock format for compatibility with fallback
             all_ocr_blocks = [
@@ -163,11 +170,11 @@ class DocVaultAgent:
                 extracted = self._normalize_fields(regex_extracted)
                 extracted["extraction_engine"] = "regex-fallback"
             else:
-                # LLM already returns normalized fields, just remove metadata keys
-                normalized = {k: v for k, v in extracted.items() 
-                             if k not in ["extraction_success", "extraction_engine", "reasoning_used"]}
+                engine_used = extracted.get("extraction_engine", "openrouter")
+                normalized = {k: v for k, v in extracted.items()
+                              if k not in ["extraction_success", "extraction_engine", "reasoning_used"]}
                 extracted = normalized
-                extracted["extraction_engine"] = "gpt-oss-120b"
+                extracted["extraction_engine"] = engine_used
 
             # 5. Cross-validate with existing profile (if available)
             conflicts = await self._cross_validate_with_db(user_id, extracted)

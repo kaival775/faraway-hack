@@ -118,7 +118,7 @@ async def get_chat_history(session_id: str, payload: dict = Depends(require_auth
     if db is None:
         raise HTTPException(status_code=503, detail="Database unavailable")
 
-    session = await db.form_sessions.find_one({"session_id": session_id})
+    session = await db.sessions.find_one({"session_id": session_id})
     if not session:
         return ok("No history", data={"history": []})
 

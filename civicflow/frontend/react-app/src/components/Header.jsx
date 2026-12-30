@@ -9,23 +9,35 @@ const Header = ({ user, onLogout }) => {
   return (
     <header className="app-header">
       <div className="header-inner">
-        <Link to="/dashboard" className="header-logo d-flex align-items-center">
-          <img src="/logo.png" alt="CivicFlow" className='mt-{-14px}' height={60} />
+        <Link to="/dashboard" className="header-logo">
+          <img src="/logo.png" alt="CivicFlow" height={40} style={{ borderRadius: '8px', objectFit: 'contain' }} />
           <span className="logo-text">CivicFlow</span>
         </Link>
 
         <nav className="header-nav">
-          <Link 
-            to="/dashboard" 
+          <Link
+            to="/dashboard"
             className={`nav-link ${isActive('/dashboard') ? 'active' : ''}`}
           >
             Dashboard
           </Link>
-          <Link 
-            to="/form-search" 
+          <Link
+            to="/form-search"
             className={`nav-link ${isActive('/form-search') ? 'active' : ''}`}
           >
             Find Form
+          </Link>
+          <Link
+            to="/documents"
+            className={`nav-link ${isActive('/documents') || isActive('/documents/upload') ? 'active' : ''}`}
+          >
+            Vault
+          </Link>
+          <Link
+            to="/profile-setup"
+            className={`nav-link ${isActive('/profile-setup') ? 'active' : ''}`}
+          >
+            Profile
           </Link>
         </nav>
 

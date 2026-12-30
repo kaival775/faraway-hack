@@ -8,6 +8,7 @@ Existing code that uses os.getenv() still works.
 New code should import `settings` from here instead.
 """
 from functools import lru_cache
+from pathlib import Path
 from typing import Optional
 
 try:
@@ -16,16 +17,18 @@ except ImportError:
     # Fallback: pydantic v1 had BaseSettings built in
     from pydantic import BaseSettings  # type: ignore
 
+_ENV_FILE = str(Path(__file__).resolve().parent / ".env")
+
 
 class Settings(BaseSettings):
     # --- OpenRouter API ---
     openrouter_api_key: str = ""
     openrouter_site_url: str = "https://civicflow.app"
     openrouter_site_name: str = "CivicFlow"
-    openrouter_model: str = "openai/gpt-oss-120b:free"
-    
+    openrouter_model: str = "nvidia/nemotron-3.5-lightning:free"
+
     # --- LLM Extraction ---
-    llm_extraction_model: str = "openai/gpt-oss-120b:free"
+    llm_extraction_model: str = "nvidia/nemotron-3.5-lightning:free"
 
     # --- OCR Service ---
     ocr_api_url: str = "http://localhost:8081"
@@ -52,9 +55,14 @@ class Settings(BaseSettings):
     # --- Telegram Notifications (Phase 4) ---
     telegram_bot_token: str = ""
     telegram_chat_id: str = ""
+    telegram_bot_username: str = "CivicFlowBot"
+    telegram_webhook_secret: str = ""
+
+    # --- Encryption ---
+    encryption_salt: str = "civicflow-salt-change-before-production"
 
     model_config = {
-        "env_file": ".env",
+        "env_file": _ENV_FILE,
         "env_file_encoding": "utf-8",
         "case_sensitive": False,
         "extra": "ignore",          # ignore unknown env vars gracefully

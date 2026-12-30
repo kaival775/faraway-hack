@@ -18,33 +18,38 @@ logger = logging.getLogger("civicflow.llm_extractor")
 
 async def call_openrouter(messages: List[Dict], api_key: str) -> Dict:
     """
-    Call OpenRouter API with Nemotron 3 Ultra model.
-    
+    Call OpenRouter API using the unified LLMClient with fallback models.
+
     Args:
         messages: List of message dicts with role and content
         api_key: OpenRouter API key
-    
+
     Returns:
-        API response JSON dict
+        Normalized API response dict with choices and model metadata
     """
-    async with httpx.AsyncClient(timeout=60.0) as client:
-        response = await client.post(
-            url="https://openrouter.ai/api/v1/chat/completions",
-            headers={
-                "Authorization": f"Bearer {api_key}",
-                "Content-Type": "application/json",
-                "HTTP-Referer": "https://civicflow.app",
-                "X-Title": "CivicFlow"
-            },
-            content=json.dumps({
-                "model": "openai/gpt-oss-120b:free",
-                "messages": messages,
-                "reasoning": {"enabled": True},
-                "temperature": 0.1,
-                "max_tokens": 800
-            })
-        )
-        return response.json()
+    from utils.llm import LLMClient, DEFAULT_MODEL
+
+    model = os.getenv("LLM_EXTRACTION_MODEL") or os.getenv("OPENROUTER_MODEL") or DEFAULT_MODEL
+    client = LLMClient(api_key=api_key, model=model)
+
+    system_instruction = None
+    user_parts = []
+    for m in messages:
+        if m.get("role") == "system":
+            system_instruction = m.get("content", "")
+        else:
+            user_parts.append(m.get("content", ""))
+
+    content = await client.generate_content(
+        prompt="\n\n".join(user_parts),
+        system_instruction=system_instruction,
+        temperature=0.1,
+        max_tokens=1200,
+    )
+    return {
+        "model": client.last_used_model or model,
+        "choices": [{"message": {"content": content}}],
+    }
 
 
 async def extract_fields_with_llm(
@@ -188,7 +193,7 @@ Rules:
         return {
             **extracted_json,
             "extraction_success": True,
-            "extraction_engine": "openai/gpt-oss-120b:free",
+            "extraction_engine": result.get("model", "openrouter"),
             "reasoning_used": True
         }
     

@@ -32,11 +32,24 @@ const Login = ({ onLogin, showToast }) => {
     setLoading(true)
     try {
       const response = await axios.post('/auth/register', registerData)
-      onLogin(response.data.data.user, response.data.data.access_token)
+      if (!response.data?.success) {
+        showToast(response.data?.message || 'Registration failed', 'error')
+        return
+      }
+      const { user, access_token } = response.data.data || {}
+      if (!access_token || !user) {
+        showToast('Account created! Please sign in.', 'success')
+        setActiveTab('login')
+        setLoginData({ email: registerData.email, password: '' })
+        return
+      }
+      onLogin(user, access_token)
       showToast('Account created successfully!', 'success')
       navigate('/profile-setup')
     } catch (error) {
-      showToast(error.response?.data?.detail || 'Registration failed', 'error')
+      const detail = error.response?.data?.detail
+      const msg = typeof detail === 'string' ? detail : error.response?.data?.message || 'Registration failed'
+      showToast(msg, 'error')
     } finally {
       setLoading(false)
     }
@@ -49,17 +62,7 @@ const Login = ({ onLogin, showToast }) => {
         {/* ── Brand panel ── */}
         <div className="auth-brand">
           <div className="brand-logo">
-            {/* Logo — orange-accented checkmark icon */}
-            <svg width="52" height="52" viewBox="0 0 32 32" fill="none" aria-hidden="true">
-              <rect width="32" height="32" rx="8" fill="url(#loginLogoGrad)"/>
-              <path d="M8 16L14 22L24 10" stroke="white" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"/>
-              <defs>
-                <linearGradient id="loginLogoGrad" x1="0" y1="0" x2="32" y2="32" gradientUnits="userSpaceOnUse">
-                  <stop stopColor="#F7931A"/>
-                  <stop offset="1" stopColor="#EA580C"/>
-                </linearGradient>
-              </defs>
-            </svg>
+            <img src="/logo.png" alt="CivicFlow" width="52" height="52" style={{ borderRadius: '12px', objectFit: 'contain' }} />
             <h1>CivicFlow</h1>
           </div>
           <p className="brand-tagline">AI-powered form automation for any website</p>

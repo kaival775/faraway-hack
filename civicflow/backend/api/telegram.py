@@ -159,7 +159,7 @@ async def telegram_webhook(request: Request):
             user = await db.users.find_one({"telegram_chat_id": chat_id})
             if user:
                 # Find most recent active session
-                session = await db.form_sessions.find_one(
+                session = await db.sessions.find_one(
                     {"user_id": user["user_id"]},
                     sort=[("updated_at", -1)]
                 )

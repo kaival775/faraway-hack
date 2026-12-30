@@ -168,9 +168,10 @@ class SessionStore:
         # Priority 1: MongoDB (if configured)
         if self.mongo_uri and not self._use_mongo:
             try:
-                from db.mongo import connect_mongo, get_db, is_connected
+                from db.mongo import connect_mongo, is_connected
+                db_name = os.getenv("MONGO_DB_NAME", "civicflow")
                 if not is_connected():
-                    await connect_mongo(self.mongo_uri)
+                    await connect_mongo(self.mongo_uri, db_name)
                 if is_connected():
                     self._use_mongo = True
                     if self._mongo is None:

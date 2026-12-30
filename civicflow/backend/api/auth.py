@@ -127,7 +127,12 @@ async def register(request: RegisterRequestV2):
                     parent.linked_user_ids.append(user.user_id)
                     await _save_user(parent)
 
-        return ok("User registered successfully", data=_to_public(user).model_dump())
+        token = create_jwt_token(user.user_id, user.role)
+        return ok("User registered successfully", data={
+            "access_token": token,
+            "token_type": "bearer",
+            "user": _to_public(user).model_dump(),
+        })
     except Exception as e:
         print(f"[Auth API] Registration error: {type(e).__name__}: {str(e)}")
         raise
@@ -222,6 +227,45 @@ async def get_relatives(payload: dict = Depends(require_auth)):
             relatives.append(_to_public(rel).model_dump())
             
     return ok("Success", data={"relatives": relatives})
+
+
+@router.get("/profile", summary="Get decrypted user profile")
+async def get_profile(payload: dict = Depends(require_auth)):
+    """Return the current user's decrypted profile sections and flattened fields."""
+    user_id = payload["sub"]
+    from db.mongo import get_db
+    from utils.encryption import decrypt_profile
+
+    db = await get_db()
+    if db is None:
+        return ok("Success", data={"basic_info": {}, "contact": {}, "identity": {}, "education": {}, "flat": {}})
+
+    profile_doc = await db.user_profiles.find_one({"user_id": user_id})
+    if not profile_doc:
+        return ok("Success", data={"basic_info": {}, "contact": {}, "identity": {}, "education": {}, "flat": {}})
+
+    profile_doc.pop("_id", None)
+    decrypted = decrypt_profile(profile_doc, user_id)
+
+    basic = decrypted.get("basic_info", {}) or {}
+    contact = decrypted.get("contact", {}) or {}
+    identity = decrypted.get("identity", {}) or {}
+    education = decrypted.get("education", {}) or {}
+
+    flat = {
+        **basic,
+        **{k: v for k, v in contact.items() if v},
+        **{k: v for k, v in identity.items() if v},
+        **{k: v for k, v in education.items() if v},
+    }
+
+    return ok("Success", data={
+        "basic_info": basic,
+        "contact": contact,
+        "identity": identity,
+        "education": education,
+        "flat": flat,
+    })
 
 
 @router.post("/profile", summary="Update user profile")

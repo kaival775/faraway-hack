@@ -26,7 +26,6 @@ router = APIRouter(prefix="/documents", tags=["Documents"])
 # Lazy instantiation to avoid loading heavy ML models at import time
 _doc_vault: Optional[DocVaultAgent] = None
 _doc_vault_error: Optional[str] = None
-_doc_vault_error: Optional[str] = None
 
 def get_doc_vault() -> Optional[DocVaultAgent]:
     global _doc_vault, _doc_vault_error
@@ -74,9 +73,10 @@ async def upload_document(
             "message": f"Document processing is currently unavailable. Error: {_doc_vault_error or 'Unknown'}"
         })
     
-    # Check if OCR service is available
+    # Check if OCR service is available (PDFs can still use local PyPDF2 fallback)
     ocr_healthy = await agent.check_ocr_health()
-    if not ocr_healthy:
+    is_pdf = (file.filename or "").lower().endswith(".pdf") or file.content_type == "application/pdf"
+    if not ocr_healthy and not is_pdf:
         return ok("OCR service unavailable", data={
             "doc_id": None,
             "extracted_fields": {},
@@ -532,7 +532,11 @@ async def vault_upload(
     extracted_fields = {}
     try:
         agent = get_doc_vault()
-        if agent is not None and await agent.check_ocr_health():
+        if agent is not None:
+            ocr_ok = await agent.check_ocr_health()
+            is_pdf = (file.filename or "").lower().endswith(".pdf") or mime_type == "application/pdf"
+            if not ocr_ok and not is_pdf:
+                raise RuntimeError("OCR service unavailable")
             print(f"[OCR Vault] Running synchronous OCR for: {doc.document_id}")
             result = await agent.process_document(
                 file_bytes=file_bytes,

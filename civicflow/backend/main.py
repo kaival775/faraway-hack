@@ -17,8 +17,9 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.responses import JSONResponse
 from fastapi.exceptions import RequestValidationError
 
-# Load environment variables
-load_dotenv()
+# Load environment variables from backend/.env regardless of CWD
+_BACKEND_DIR = Path(__file__).resolve().parent
+load_dotenv(_BACKEND_DIR / ".env")
 
 # ── Logging setup ──────────────────────────────────────────────────────────
 logging.basicConfig(
@@ -30,28 +31,17 @@ logger = logging.getLogger("civicflow")
 
 # ── Configuration diagnostics ──────────────────────────────────────────────
 from config import settings
-logger.info("="*60)
+logger.info("=" * 60)
 logger.info("CivicFlow Configuration")
 logger.info("Python executable: %s", sys.executable)
 logger.info("OpenRouter API Key: %s", "[OK] configured" if settings.openrouter_api_key else "[FAIL] missing")
-
-# Test PaddleOCR import
-try:
-    import paddle
-    logger.info("paddle import: [OK]")
-except Exception as e:
-    logger.error("paddle import: [FAIL] — %s", str(e))
-
-try:
-    import paddleocr
-    logger.info("paddleocr import: [OK]")
-except Exception as e:
-    logger.error("paddleocr import: [FAIL] — %s: %s", type(e).__name__, str(e))
-
-logger.info("="*60)
+logger.info("OpenRouter Model: %s", settings.openrouter_model)
+logger.info("=" * 60)
 
 # ── Directory setup ────────────────────────────────────────────────────────
 upload_dir = os.getenv("UPLOAD_DIR", "./uploads")
+if not os.path.isabs(upload_dir):
+    upload_dir = str((_BACKEND_DIR / upload_dir).resolve())
 for subdir in ["docs", "scripts", "screenshots", "user_docs", "temp_sessions"]:
     Path(upload_dir, subdir).mkdir(parents=True, exist_ok=True)
 
@@ -63,7 +53,6 @@ from api.documents import router as documents_router
 from api.chat import router as chat_router
 from api.search import router as search_router
 from api.telegram import router as telegram_router
-from api.confirm_routes import router as confirm_router
 
 # ── App factory ────────────────────────────────────────────────────────────
 app = FastAPI(
@@ -142,7 +131,6 @@ if Path(upload_dir).exists():
     app.mount("/uploads", StaticFiles(directory=upload_dir), name="uploads")
 
 # ── Routers ────────────────────────────────────────────────────────────────
-app.include_router(confirm_router)     # Mounted first to override duplicate endpoints cleanly
 app.include_router(api_router, tags=["Sessions"])
 app.include_router(auth_router)         # /auth
 app.include_router(documents_router)   # /documents

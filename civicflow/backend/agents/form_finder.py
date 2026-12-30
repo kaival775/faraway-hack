@@ -209,11 +209,11 @@ async def find_government_portal(description: str, custom_url: Optional[str] = N
             "all_portals": KNOWN_PORTALS,
         }
 
-    # Try AI-powered search
-    api_key = os.getenv("GEMINI_API_KEY")
+    # Try AI-powered search via OpenRouter
+    api_key = os.getenv("OPENROUTER_API_KEY")
     if api_key:
         try:
-            result = await _gemini_search(description, api_key)
+            result = await _llm_portal_search(description)
             if result:
                 result["all_portals"] = KNOWN_PORTALS
                 return result
@@ -224,7 +224,7 @@ async def find_government_portal(description: str, custom_url: Optional[str] = N
     return _keyword_search(description)
 
 
-async def _gemini_search(description: str, api_key: str) -> Optional[dict]:
+async def _llm_portal_search(description: str) -> Optional[dict]:
     """Ask LLM to pick the best portal from the known list."""
     from utils.llm import get_llm_client
 
@@ -259,7 +259,7 @@ Return ONLY valid JSON (no markdown):
     response = await llm.generate_content(
         prompt=prompt,
         temperature=0.1,
-        max_tokens=500
+        max_tokens=1200
     )
     text = response.strip()
 
