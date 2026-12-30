@@ -145,6 +145,7 @@ class UserDB(BaseModel):
     Separates auth concerns from profile data (UserProfileData handles that).
     """
     user_id: str = Field(default_factory=lambda: str(uuid4()))
+    name: Optional[str] = None
     email: str                             # unique, indexed
     phone: Optional[str] = None            # unique, indexed
     password_hash: str                     # pbkdf2_sha256 via utils/auth.py
@@ -331,6 +332,7 @@ class UpdateProfileRequest(BaseModel):
 class UserDBPublic(BaseModel):
     """Safe UserDB response — no password_hash."""
     user_id: str
+    name: Optional[str] = None
     email: str
     phone: Optional[str] = None
     role: str

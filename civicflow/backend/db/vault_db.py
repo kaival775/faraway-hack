@@ -130,7 +130,7 @@ async def soft_delete_document(document_id: str, user_id: str) -> bool:
         return False
 
     result = await col.update_one(
-        {"document_id": document_id, "user_id": user_id},
+        {"document_id": document_id, "user_id": user_id, "is_active": True},
         {"$set": {"is_active": False, "updated_at": datetime.utcnow().isoformat()}},
     )
     return result.modified_count > 0

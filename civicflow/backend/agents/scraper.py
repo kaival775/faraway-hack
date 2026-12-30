@@ -285,21 +285,31 @@ def detect_captcha(html: str) -> tuple[bool, Optional[str]]:
     recaptcha_iframe = soup.find("iframe", src=re.compile(r"recaptcha", re.I))
     if recaptcha_iframe:
         return True, "recaptcha"
-    
+
+    # Check for reCAPTCHA widget container div (standard v2/v3 markup)
+    recaptcha_div = soup.find("div", {"class": re.compile(r"\bg-recaptcha\b", re.I)})
+    if recaptcha_div:
+        return True, "recaptcha"
+
     # Check for reCAPTCHA response textarea
     recaptcha_response = soup.find("textarea", {"name": "g-recaptcha-response"})
     if recaptcha_response:
         return True, "recaptcha"
-    
+
     # Check for hCaptcha
     hcaptcha_div = soup.find("div", {"class": re.compile(r"h-captcha", re.I)})
     if hcaptcha_div:
         return True, "hcaptcha"
-    
+
     # Check for hCaptcha response
     hcaptcha_response = soup.find("textarea", {"name": "h-captcha-response"})
     if hcaptcha_response:
         return True, "hcaptcha"
+
+    # Check for Cloudflare Turnstile
+    turnstile_div = soup.find("div", {"class": re.compile(r"cf-turnstile", re.I)})
+    if turnstile_div:
+        return True, "unknown"
     
     # Check for explicit CAPTCHA-related IDs/classes (but not just the word "captcha")
     captcha_container = soup.find(attrs={"id": re.compile(r"captcha[-_](?:container|box|field|image)", re.I)})

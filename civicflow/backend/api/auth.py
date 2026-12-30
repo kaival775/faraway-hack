@@ -85,6 +85,7 @@ async def _get_user_by_id(user_id: str) -> Optional[UserDB]:
 def _to_public(user: UserDB) -> UserDBPublic:
     return UserDBPublic(
         user_id=user.user_id,
+        name=user.name,
         email=user.email,
         phone=user.phone,
         role=user.role,
@@ -110,6 +111,7 @@ async def register(request: RegisterRequestV2):
             return {"success": False, "message": "Email already registered", "data": {}}
 
         user = UserDB(
+            name=request.name.strip() if request.name else None,
             email=email,
             phone=request.phone,
             password_hash=password_hash(request.password),

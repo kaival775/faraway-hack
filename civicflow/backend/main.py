@@ -101,20 +101,24 @@ async def request_logging_middleware(request: Request, call_next):
 # ── Global exception handlers ──────────────────────────────────────────────
 @app.exception_handler(RequestValidationError)
 async def validation_error_handler(request: Request, exc: RequestValidationError):
+    from fastapi.encoders import jsonable_encoder
     errors = exc.errors()
     logger.error(f"[422 Validation Error] {request.method} {request.url.path}")
-    logger.error(f"Request body: {await request.body()}")
     for e in errors:
         logger.error(f"  - Field: {e['loc']}, Error: {e['msg']}, Type: {e['type']}")
-    
+
+    safe_errors = jsonable_encoder(
+        errors,
+        custom_encoder={Exception: lambda ex: str(ex)},
+    )
     msg = "; ".join(f"{e['loc'][-1]}: {e['msg']}" for e in errors)
     return JSONResponse(
         status_code=422,
         content={
-            "success": False, 
-            "message": f"Validation error: {msg}", 
+            "success": False,
+            "message": f"Validation error: {msg}",
             "data": {},
-            "errors": errors  # Include full error details for debugging
+            "errors": safe_errors,
         },
     )
 
