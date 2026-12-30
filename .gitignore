@@ -134,4 +134,6 @@ react-app/coverage
 .cache/
 .vite/
 react-app/.vite/
+.vercel/
+
 

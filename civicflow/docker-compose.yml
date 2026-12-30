@@ -28,6 +28,14 @@ services:
       retries: 5
       start_period: 20s
 
+  ocr:
+    build:
+      context: ./ocr_service
+      dockerfile: Dockerfile
+    profiles: ["ocr"]
+    ports:
+      - "8081:8081"
+
   backend:
     build:
       context: ./backend
@@ -36,13 +44,21 @@ services:
       - "8000:8000"
     environment:
       - REDIS_URL=redis://redis:6379
-      - MONGO_URI=mongodb://mongo:27017/civicflow
-      - GEMINI_API_KEY=${GEMINI_API_KEY}
-      - JWT_SECRET=${JWT_SECRET:-civicflow-dev-secret-change-in-production}
+      - MONGO_URI=mongodb://mongo:27017/
+      - MONGO_DB_NAME=civicflow
+      - OPENROUTER_API_KEY=${OPENROUTER_API_KEY:-}
+      - OPENROUTER_MODEL=${OPENROUTER_MODEL:-nvidia/nemotron-3.5-lightning:free}
+      - LLM_EXTRACTION_MODEL=${LLM_EXTRACTION_MODEL:-nvidia/nemotron-3.5-lightning:free}
+      - JWT_SECRET=${JWT_SECRET:-change-me-in-production-use-openssl-rand-hex-32}
+      - ENCRYPTION_SALT=${ENCRYPTION_SALT:-civicflow-salt-change-before-production}
+      - FRONTEND_URL=${FRONTEND_URL:-http://localhost:3000}
+      - PLAYWRIGHT_HEADLESS=true
+      - OCR_API_URL=http://ocr:8081
+      - OCR_API_ENABLED=${OCR_API_ENABLED:-false}
       - UPLOAD_DIR=/app/uploads
       - MAX_FILE_SIZE_MB=${MAX_FILE_SIZE_MB:-10}
+      - PORT=8000
     volumes:
-      - ./backend:/app
       - uploads:/app/uploads
     depends_on:
       redis:

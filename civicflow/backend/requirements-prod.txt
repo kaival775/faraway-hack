@@ -1,0 +1,44 @@
+# Lean Linux/Cloud production requirements (excludes Windows-only & heavy PaddleOCR)
+fastapi
+uvicorn
+python-multipart
+python-dotenv
+pydantic
+pydantic-settings
+
+# Real-time & async
+websockets
+aiofiles
+httpx
+aiohttp
+python-telegram-bot==21.5
+
+# AI / LLM orchestration
+langchain-core==0.1.52
+langchain==0.1.20
+langchain-community==0.0.38
+langgraph==0.0.43
+requests
+
+# Automation & scraping
+playwright
+beautifulsoup4
+lxml
+duckduckgo-search
+youtube-transcript-api
+
+# Lightweight PDF & image handling (local PDF fallback when OCR service is disabled)
+Pillow>=10.0.0
+PyPDF2
+
+# Storage & matching
+redis
+motor
+rapidfuzz==3.6.1
+
+# Auth, MIME detection & encryption
+python-jose[cryptography]
+passlib[bcrypt]
+bcrypt==4.0.1
+python-magic==0.4.27
+cryptography

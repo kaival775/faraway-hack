@@ -221,7 +221,8 @@ def _generate_script_without_ai(url, field_instructions, submit_selector, has_ca
     lines.append("")
     lines.append("def main():")
     lines.append("    with sync_playwright() as p:")
-    lines.append("        browser = p.chromium.launch(headless=False, slow_mo=50)")
+    headless_mode = os.getenv("PLAYWRIGHT_HEADLESS", "false").lower() == "true"
+    lines.append(f"        browser = p.chromium.launch(headless={headless_mode}, slow_mo=50)")
     lines.append("        page = browser.new_page()")
     lines.append("        try:")
     lines.append(f"            print('EVENT:status:Navigating to form...')")

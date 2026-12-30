@@ -74,10 +74,21 @@ ALLOWED_ORIGINS = [
     "null",  # file:// origin for local HTML
 ]
 
+# Add production frontend origin(s) from environment
+_frontend_url = os.getenv("FRONTEND_URL", "").strip()
+if _frontend_url:
+    ALLOWED_ORIGINS.append(_frontend_url.rstrip("/"))
+for _extra_origin in os.getenv("ALLOWED_ORIGINS", "").split(","):
+    _extra_origin = _extra_origin.strip().rstrip("/")
+    if _extra_origin and _extra_origin not in ALLOWED_ORIGINS:
+        ALLOWED_ORIGINS.append(_extra_origin)
+
+_origin_regex = os.getenv("CORS_ORIGIN_REGEX", r"http://localhost(:\d+)?")
+
 app.add_middleware(
     CORSMiddleware,
     allow_origins=ALLOWED_ORIGINS,
-    allow_origin_regex=r"http://localhost(:\d+)?",
+    allow_origin_regex=_origin_regex,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -243,10 +254,11 @@ async def shutdown_event():
 # ── Entry point ────────────────────────────────────────────────────────────
 if __name__ == "__main__":
     import uvicorn
+    port = int(os.getenv("PORT", "8000"))
     uvicorn.run(
         "main:app",
         host="0.0.0.0",
-        port=8000,
+        port=port,
         reload=False,   # Must be False on Windows with Playwright
         loop="asyncio",
     )
