@@ -18,7 +18,7 @@ Government and institutional portals are notoriously complex, repetitive, and fr
 - **🔐 Privacy-First Document Vault (DocVault):** Upload Aadhaar, PAN, Passports, or resumes. CivicFlow uses Gemini Vision and PaddleOCR to extract structured data and stores it with AES-256 encryption. Your sensitive data never leaks.
 - **🤖 Intelligent Form Execution (WebPilot):** Utilizing Playwright and LLMs, our executor agent dynamically reads complex, multi-page forms, generates robust automation scripts on the fly, and bypasses anti-paste restrictions.
 - **🙋‍♂️ Human-in-the-Loop Interventions:** CivicFlow is autonomous but respects boundaries. If it hits a CAPTCHA or an OTP wall, execution pauses. The user is notified (via WebSockets or Telegram), solves the challenge on the dashboard, and execution resumes seamlessly.
-- **🧠 Sahayak AI Counsellor:** A built-in AI chat widget that acts as your personal guide, helping you understand complex government requirements and suggesting which documents to use.
+- **🧠 CivicFlow AI Counsellor:** A built-in AI chat widget that acts as your personal guide, helping you understand complex government requirements and suggesting which documents to use.
 - **🎨 "Bitcoin DeFi" Design System:** A custom, premium, dark-mode-first visual aesthetic built from scratch using pure CSS variables—signaling security, precision, and trust.
 
 ## 🛠️ Technology Stack
@@ -52,7 +52,7 @@ Government and institutional portals are notoriously complex, repetitive, and fr
 flowchart TB
     subgraph Frontend["Frontend (React + Vite)"]
         UI["React Router\n/dashboard · /form-search\n/session/:id · /execution/:id"]
-        Sahayak["Sahayak Chat Widget\n(Counsellor Agent)"]
+        CivicFlowAI["CivicFlow AI Chat Widget\n(Counsellor Agent)"]
         WS_Client["WebSocket Client\nReal-time progress"]
     end
 
@@ -67,7 +67,7 @@ flowchart TB
 
     subgraph Agents["Autonomous Agents"]
         DocVault["DocVault\nPDF→Image→OCR→Encrypt"]
-        Counsellor["CounsellorAgent\nSahayak · Gemini"]
+        Counsellor["CounsellorAgent\nCivicFlow AI"]
         FormSearch["FormSearchAgent\nGemini + Portal Knowledge"]
         WebPilot["WebPilot\nAnti-paste · CAPTCHA"]
         ScriptGen["ScriptGen\nPlaywright script generator"]

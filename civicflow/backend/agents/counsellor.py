@@ -1,5 +1,5 @@
 """
-CivicFlow — Counsellor Agent (Sahayak) - Simplified
+CivicFlow — Counsellor Agent (CivicFlow AI) - Simplified
 ====================================================
 Rule-based conversational agent guiding users through CivicFlow.
 No LLM dependency - uses pattern matching and templates.
@@ -30,7 +30,7 @@ class CounsellorAgent:
 
     def _get_system_prompt(self, stage: str, profile_completion: int) -> str:
         return f"""
-You are Sahayak (सहायक), a warm and helpful AI assistant for CivicFlow.
+You are CivicFlow AI, a warm and helpful AI assistant for CivicFlow.
 You help Indian citizens navigate government forms and procedures.
 
 Your personality:
@@ -139,7 +139,7 @@ Otherwise, do not include the JSON block.
 
             # Greetings
             if any(word in message_lower for word in ['hi', 'hello', 'hey', 'namaste']):
-                final_text = f"Namaste! I'm Sahayak, your CivicFlow assistant. Your profile is {completion}% complete. How can I help you today?"
+                final_text = f"Namaste! I'm CivicFlow AI, your form automation assistant. Your profile is {completion}% complete. How can I help you today?"
 
             # Profile queries
             elif any(word in message_lower for word in ['profile', 'complete', 'status', 'progress']):
@@ -224,7 +224,7 @@ What would you like to do?"""
     async def get_stage_greeting(self, stage: str, user_name: str) -> str:
         """Return contextual greeting when entering a new stage."""
         greetings = {
-            "welcome": f"Namaste {user_name}! I am Sahayak. I can help you fill out complex government forms automatically. Let's get started!",
+            "welcome": f"Namaste {user_name}! I am CivicFlow AI. I can help you fill out complex government forms automatically. Let's get started!",
             "profile_creation": "Let's set up your profile so you never have to type these details manually again.",
             "document_upload": "Now, let's upload your documents. I will extract the information automatically and encrypt it for your safety.",
             "form_selection": "What form do you need help with today? (e.g. Passport, PAN Card, Driving License)",

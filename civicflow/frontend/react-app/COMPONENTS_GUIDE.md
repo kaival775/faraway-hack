@@ -583,7 +583,7 @@ const FloatingCounsellor = () => {
           <div className="float-chat-header">
             <div className="counsellor-avatar small">🤖</div>
             <div>
-              <div className="counsellor-name">Sahayak</div>
+              <div className="counsellor-name">CivicFlow AI</div>
               <div className="counsellor-status">AI Assistant</div>
             </div>
             <button className="float-close" onClick={() => setIsOpen(false)}>×</button>

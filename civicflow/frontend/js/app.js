@@ -255,7 +255,7 @@ const App = (() => {
     setupGoStep(1);
     loadProfileCompletion();
     addCounsellorMsg('setupCounsellorMessages', 'bot',
-      'Namaste! I am Sahayak. I will help you set up your profile. Let\'s start with your basic information — what is your full name as it appears on your Aadhaar card?');
+      'Namaste! I am CivicFlow AI. I will help you set up your profile. Let\'s start with your basic information — what is your full name as it appears on your Aadhaar card?');
   }
 
   function setupGoStep(n) {

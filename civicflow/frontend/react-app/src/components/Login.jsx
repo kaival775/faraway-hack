@@ -70,7 +70,7 @@ const Login = ({ onLogin, showToast }) => {
           <div className="brand-features">
             <div className="brand-feature">
               <div className="feature-icon" aria-hidden="true"><Bot size={18} /></div>
-              <span>Sahayak AI guides you step by step</span>
+              <span>CivicFlow AI guides you step by step</span>
             </div>
             <div className="brand-feature">
               <div className="feature-icon" aria-hidden="true"><FileText size={18} /></div>

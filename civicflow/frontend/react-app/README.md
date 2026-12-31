@@ -12,7 +12,7 @@ Complete React application for CivicFlow form automation system.
 ✅ **Profile Setup** - Complete user profile management
 ✅ **Document Upload** - Upload and extract data from documents
 ✅ **Document Management** - View and manage uploaded documents
-✅ **AI Chat** - Sahayak AI assistant for help
+✅ **AI Chat** - CivicFlow AI assistant for help
 ✅ **Session Detail** - View detailed session information
 
 ## API Endpoints Used

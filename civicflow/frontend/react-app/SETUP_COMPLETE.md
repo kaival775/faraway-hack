@@ -65,7 +65,7 @@ Open http://localhost:3000
 - ✅ Execution tracking
 - ✅ CAPTCHA/OTP pause/resume
 - ✅ Glassmorphism design
-- ✅ Floating Sahayak widget
+- ✅ Floating CivicFlow AI widget
 
 ## 🎨 Original Design Preserved
 
@@ -116,7 +116,7 @@ Your entire frontend is now React-based with:
 - Add more features to ProfileSetup
 - Enhance SessionDetail view
 - Add WebSocket for real-time updates
-- Add more Sahayak chat features
+- Add more CivicFlow AI chat features
 - Add TypeScript
 - Split CSS into component files
 - Add tests

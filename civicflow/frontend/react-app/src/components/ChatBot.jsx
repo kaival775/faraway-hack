@@ -16,7 +16,7 @@ const ChatBot = ({ user, showToast }) => {
       setMessages([
         {
           role: 'assistant',
-          content: 'Hello! I\'m Sahayak, your AI assistant. How can I help you today?'
+          content: 'Hello! I\'m CivicFlow AI, your assistant. How can I help you today?'
         }
       ])
     }
@@ -96,7 +96,7 @@ const ChatBot = ({ user, showToast }) => {
       <button
         className="chat-bot-toggle"
         onClick={() => setIsOpen(!isOpen)}
-        title="Chat with Sahayak"
+        title="Chat with CivicFlow AI"
       >
         {isOpen ? <X size={24} /> : <MessageCircle size={24} />}
       </button>
@@ -106,7 +106,7 @@ const ChatBot = ({ user, showToast }) => {
           <div className="chat-bot-header">
             <div className="chat-bot-avatar"><Bot size={20} /></div>
             <div>
-              <h4>Sahayak AI</h4>
+              <h4>CivicFlow AI</h4>
               <p>Your form filling assistant</p>
             </div>
           </div>
